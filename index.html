@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Premium Aviator Web Engine</title>
+    <title>Premium Keno Matrix Engine</title>
     <style>
         body {
             background-color: #0d1117;
@@ -32,7 +32,6 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            position: relative;
         }
         .sidebar {
             display: flex;
@@ -47,7 +46,7 @@
         }
         h2, h3 { margin-top: 0; color: #f0f6fc; border-bottom: 1px solid #30363d; padding-bottom: 10px; }
         .balance-badge {
-            background: linear-gradient(135deg, #1f6feb, #b62020);
+            background: linear-gradient(135deg, #1f6feb, #8921c2);
             padding: 15px;
             border-radius: 6px;
             font-size: 20px;
@@ -56,31 +55,34 @@
             color: #fff;
             margin-bottom: 15px;
         }
-        .canvas-container {
-            position: relative;
+        /* Keno Grid Styling */
+        .keno-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 8px;
+            max-width: 450px;
             width: 100%;
-            max-width: 500px;
+            margin: 20px 0;
         }
-        canvas {
-            background-color: #070a0e;
-            border-radius: 6px;
+        .keno-cell {
+            aspect-ratio: 1;
+            background-color: #0d1117;
             border: 1px solid #30363d;
-            width: 100%;
-            display: block;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
         }
-        .multiplier-overlay {
-            position: absolute;
-            top: 40%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 48px;
-            font-weight: 900;
-            font-family: monospace;
-            color: #e04545;
-            text-shadow: 0 4px 10px rgba(0,0,0,0.7);
-            pointer-events: none;
-            transition: color 0.1s ease;
-        }
+        .keno-cell:hover { border-color: #8b949e; }
+        .keno-cell.selected { background-color: #1f6feb; color: white; border-color: #58a6ff; }
+        .keno-cell.hit { background-color: #2ea043; color: white; border-color: #56d364; box-shadow: 0 0 8px rgba(46,160,67,0.6); }
+        .keno-cell.miss { background-color: #f85149; color: white; border-color: #ff7b72; }
+        
         .input-group {
             display: flex;
             flex-direction: column;
@@ -105,15 +107,15 @@
             font-weight: bold;
             font-size: 14px;
             cursor: pointer;
-            transition: opacity 0.2s;
+            transition: background 0.2s;
         }
-        button:disabled { opacity: 0.4; cursor: not-allowed; }
-        .btn-bet { background-color: #2ea043; color: white; }
-        .btn-cashout { background-color: #d29922; color: black; display: none; }
+        .btn-play { background-color: #2ea043; color: white; }
+        .btn-play:hover { background-color: #3fb950; }
         .btn-deposit { background-color: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
         .btn-deposit:hover { border-color: #8b949e; }
         .btn-withdraw { background-color: #1f6feb; color: white; }
         .btn-withdraw:hover { background-color: #388bfd; }
+        
         .secure-box {
             background: rgba(242, 201, 76, 0.05);
             border: 1px dashed #d29922;
@@ -125,22 +127,20 @@
         }
         .highlight { color: #f2c94c; font-weight: bold; }
         .hint-text { font-size: 11px; color: #8b949e; margin-top: 4px; }
-        .history-row { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; width: 100%; padding-bottom: 5px; }
-        .hist-badge { background: #21262d; border: 1px solid #30363d; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-weight: bold; font-family: monospace; color: #58a6ff; }
-        .hist-badge.crash-high { color: #56d364; }
+        .status-display { font-size: 15px; font-weight: bold; text-align: center; min-height: 22px; margin-top: 10px; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="game-panel">
-        <h2>✈️ Real-Time Aviator Engine</h2>
-        <div class="canvas-container">
-            <canvas id="aviatorCanvas" width="500" height="350"></canvas>
-            <div id="multiplierText" class="multiplier-overlay">1.00x</div>
-        </div>
-        <div id="historyLogs" class="history-row">
+        <h2>🎱 Premium Keno 40-Ball Matrix</h2>
+        <p style="font-size:12px; color:#8b949e; margin:0;">Select between 1 to 10 numbers to begin the sequence draw.</p>
+        
+        <div class="keno-grid" id="gridContainer">
             </div>
+
+        <div id="statusMessage" class="status-display">Selected: 0 / 10 numbers</div>
     </div>
 
     <div class="sidebar">
@@ -149,283 +149,10 @@
                 Balance: <span id="wallet-balance">500.00</span> ETB
             </div>
             
-            <h3>🕹️ Flight Execution Settings</h3>
+            <h3>🕹️ Initialize Draw Pool</h3>
             <div class="input-group">
                 <label>Bet Amount (ETB):</label>
                 <input type="number" id="bet-amount" value="10" min="1">
             </div>
-            <button id="betBtn" class="btn-bet" onclick="placeBet()">Place Bet</button>
-            <button id="cashoutBtn" class="btn-cashout" onclick="executeCashout()">Cash Out</button>
-            <div id="gameStatusHint" class="hint-text" style="text-align:center; margin-top:8px; color:#8b949e;">Waiting for next round...</div>
-        </div>
-
-        <div class="card">
-            <h3>💳 Telebirr P2P Deposit</h3>
-            <div class="secure-box">
-                <div>Recipient Name: <span class="highlight">YESHI HAILEMARIYAM METAFERIA</span></div>
-                <div>Target Wallet: <span class="highlight">0944853776</span></div>
-                <div style="font-size: 11px; margin-top: 5px; color: #8b949e;">Limits: Min 10 ETB / Max 100,000 ETB</div>
-            </div>
-            <div class="input-group">
-                <label>Deposit Amount (ETB):</label>
-                <input type="number" id="dep-amt" placeholder="e.g. 1000">
-            </div>
-            <div class="input-group">
-                <label>Telebirr Transaction ID:</label>
-                <input type="text" id="dep-txn" placeholder="e.g. TXN9238423">
-            </div>
-            <button class="btn-deposit" onclick="processDeposit()">Submit Deposit Document</button>
-        </div>
-
-        <div class="card">
-            <h3>📥 Manual Withdrawal Request</h3>
-            <div class="secure-box" style="border-color: #1f6feb; background: rgba(31, 111, 235, 0.05)">
-                Identity matching handled by tracking manager: <span class="highlight" style="color: #58a6ff;">@ModApk1028</span>
-                <div style="font-size: 11px; margin-top: 5px; color: #8b949e;">Limits: Min 50 ETB / Max 10,000 ETB</div>
-            </div>
-            <div class="input-group">
-                <label>Withdraw Amount (ETB):</label>
-                <input type="number" id="wit-amt" placeholder="e.g. 500">
-                <div class="hint-text">Money instantly updates out of betting cycle pool when submitted.</div>
-            </div>
-            <button class="btn-withdraw" onclick="processWithdrawal()">File Balance Cashout</button>
-        </div>
-    </div>
-</div>
-
-<script>
-    // Local App Configuration Variable States
-    let wallet = 500.00;
-    let currentBet = 0;
-    let isUserInRound = false;
-    let currentMultiplier = 1.00;
-    let gamePhase = "WAITING"; // WAITING, FLYING, CRASHED
-    let crashPoint = 1.00;
-    let flightProgress = 0; // Curve trajectory percentage tracking
-
-    const canvas = document.getElementById('aviatorCanvas');
-    const ctx = canvas.getContext('2d');
-    const multText = document.getElementById('multiplierText');
-    const betBtn = document.getElementById('betBtn');
-    const cashoutBtn = document.getElementById('cashoutBtn');
-    const statusHint = document.getElementById('gameStatusHint');
-    const historyLogs = document.getElementById('historyLogs');
-
-    // Run core engine timing loops
-    function initializeAviatorCycle() {
-        gamePhase = "WAITING";
-        currentMultiplier = 1.00;
-        flightProgress = 0;
-        multText.innerText = "1.00x";
-        multText.style.color = "#ffffff";
-        
-        // Form states setup
-        betBtn.style.display = "block";
-        betBtn.disabled = false;
-        cashoutBtn.style.display = "none";
-        statusHint.innerText = "Accepting bets... Flight starting in 5 seconds.";
-
-        setTimeout(() => {
-            launchFlight();
-        }, 5000);
-    }
-
-    function launchFlight() {
-        gamePhase = "FLYING";
-        betBtn.disabled = true;
-        statusHint.innerText = "Flight in progress! Secure your profits.";
-
-        // Mathematical calculation engine matching backend logic seeds
-        // Higher likelihood of low crashes, exponential scale behavior
-        const randomSeed = Math.random();
-        if (randomSeed < 0.15) {
-            crashPoint = 1.00 + (Math.random() * 0.15); // Instant crash hook
-        } else if (randomSeed < 0.85) {
-            crashPoint = 1.15 + (Math.random() * 2.5);  // Average range multipliers
-        } else {
-            crashPoint = 3.65 + (Math.random() * 12);   // Rare breakout runs
-        }
-        crashPoint = parseFloat(crashPoint.toFixed(2));
-
-        if (isUserInRound) {
-            betBtn.style.display = "none";
-            cashoutBtn.style.display = "block";
-            cashoutBtn.innerText = `Cash Out (${(currentBet * currentMultiplier).toFixed(2)} ETB)`;
-        }
-    }
-
-    function placeBet() {
-        const amtInput = document.getElementById('bet-amount');
-        const value = parseFloat(amtInput.value);
-
-        if (isNaN(value) || value <= 0) {
-            alert("Provide a clear numerical stake amount.");
-            return;
-        }
-        if (value > wallet) {
-            alert("Insufficient funds inside your account balance ledger.");
-            return;
-        }
-
-        wallet -= value;
-        currentBet = value;
-        isUserInRound = true;
-        updateUI();
-        
-        betBtn.disabled = true;
-        betBtn.innerText = "Bet Logged (Waiting)";
-    }
-
-    function executeCashout() {
-        if (!isUserInRound || gamePhase !== "FLYING") return;
-
-        const prizeProfit = currentBet * currentMultiplier;
-        wallet += prizeProfit;
-        isUserInRound = false;
-        
-        alert(`🎉 Successful Cashout!\nYou locked in ${currentMultiplier.toFixed(2)}x and won ${prizeProfit.toFixed(2)} ETB.`);
-        
-        cashoutBtn.style.display = "none";
-        betBtn.style.display = "block";
-        betBtn.innerText = "Place Bet";
-        updateUI();
-    }
-
-    function handleCrash() {
-        gamePhase = "CRASHED";
-        multText.innerText = `FLEW AWAY @ ${crashPoint.toFixed(2)}x`;
-        multText.style.color = "#ff7b72";
-        statusHint.innerText = "Round over. Evaluating next aerodynamic parameters...";
-
-        // Append historical records array matrix elements
-        const badge = document.createElement('div');
-        badge.className = `hist-badge ${crashPoint >= 2.0 ? 'crash-high' : ''}`;
-        badge.innerText = `${crashPoint.toFixed(2)}x`;
-        historyLogs.insertBefore(badge, historyLogs.firstChild);
-
-        isUserInRound = false;
-        currentBet = 0;
-        
-        cashoutBtn.style.display = "none";
-        betBtn.style.display = "block";
-        betBtn.innerText = "Place Bet";
-        updateUI();
-
-        setTimeout(() => {
-            initializeAviatorCycle();
-        }, 4000);
-    }
-
-    function processDeposit() {
-        const amt = parseFloat(document.getElementById('dep-amt').value);
-        const txn = document.getElementById('dep-txn').value.trim();
-
-        if (isNaN(amt) || amt < 10 || amt > 100000) {
-            alert("System Rejection: Deposit entries must sit precisely within 10 ETB and 100,000 ETB.");
-            return;
-        }
-        if (txn.length < 5) {
-            alert("Failed Parsing: The Transaction token format provided is unrecognizable.");
-            return;
-        }
-
-        alert(`Processing Packet Enqueued!\n\nReference: ${txn}\nSum: ${amt} ETB\n\nRouting context securely to tracking ledger for operator Yeshi Hailemariyam Metaferia.`);
-        wallet += amt;
-        updateUI();
-    }
-
-    function processWithdrawal() {
-        const amt = parseFloat(document.getElementById('wit-amt').value);
-
-        if (isNaN(amt) || amt < 50 || amt > 10000) {
-            alert("System Rejection: Cashouts must remain bound between 50 ETB and 10,000 ETB limits.");
-            return;
-        }
-        if (amt > wallet) {
-            alert("Error: Payout instruction parameters exceed current liquid wallet storage capacities.");
-            return;
-        }
-
-        wallet -= amt;
-        updateUI();
-        alert(`Request Dispatched!\n\n${amt} ETB cleared from active dashboard loop. Message system account administrator @ModApk1028 to manually execute the Telebirr transfer receipt.`);
-    }
-
-    function updateUI() {
-        document.getElementById('wallet-balance').innerText = wallet.toFixed(2);
-    }
-
-    // Dynamic Vector Canvas Draw Engine
-    function renderGraphicsEngineLoop() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Draw Axis Grid Lines
-        ctx.strokeStyle = "rgba(48, 54, 61, 0.4)";
-        ctx.lineWidth = 1;
-        for(let i=0; i<canvas.width; i+=40) {
-            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
-        }
-        for(let j=0; j<canvas.height; j+=40) {
-            ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(canvas.width, j); ctx.stroke();
-        }
-
-        if (gamePhase === "FLYING") {
-            // Speed factor scales over time
-            currentMultiplier += 0.006 * Math.pow(currentMultiplier, 0.4);
-            multText.innerText = currentMultiplier.toFixed(2) + "x";
-            multText.style.color = "#56d364";
-
-            if (isUserInRound) {
-                cashoutBtn.innerText = `Cash Out (${(currentBet * currentMultiplier).toFixed(2)} ETB)`;
-            }
-
-            if (currentMultiplier >= crashPoint) {
-                handleCrash();
-            }
-
-            flightProgress += 0.004;
-            if (flightProgress > 1) flightProgress = 1;
-        }
-
-        // Draw trajectory graph lines if moving
-        if (gamePhase === "FLYING" || gamePhase === "CRASHED") {
-            ctx.beginPath();
-            ctx.strokeStyle = "#e04545";
-            ctx.lineWidth = 4;
-            ctx.moveTo(30, canvas.height - 30);
-            
-            // Map exponential curve
-            let currentX = 30 + (canvas.width - 80) * flightProgress;
-            let currentY = (canvas.height - 30) - (canvas.height - 100) * Math.pow(flightProgress, 2);
-
-            ctx.quadraticCurveTo(
-                canvas.width * 0.4, canvas.height - 20,
-                currentX, currentY
-            );
-            ctx.stroke();
-
-            // Draw Vector Plane Icon
-            ctx.fillStyle = "#ffffff";
-            ctx.beginPath();
-            ctx.arc(currentX, currentY, 8, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // Standard Graph Origin Points Setup
-        ctx.strokeStyle = "#30363d";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(30, 10); ctx.lineTo(30, canvas.height - 30);
-        ctx.lineTo(canvas.width - 10, canvas.height - 30);
-        ctx.stroke();
-
-        requestAnimationFrame(renderGraphicsEngineLoop);
-    }
-
-    // Initialize Execution Scripts instantly
-    initializeAviatorCycle();
-    renderGraphicsEngineLoop();
-</script>
-
-</body>
-</html>
+            <button class="btn-play" id="drawBtn" onclick="executeKenoDraw()">Run Random 20-Ball Draw</button>
+            <button class="btn-deposit" style="margin-top:8px;" onclick="clearSelections()">
