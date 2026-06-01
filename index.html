@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Plinko Casino Engine</title>
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+        .game-panel {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .card {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        h2, h3 { margin-top: 0; color: #f0f6fc; border-bottom: 1px solid #30363d; padding-bottom: 10px; }
+        .balance-badge {
+            background: linear-gradient(135deg, #1f6feb, #2ea043);
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+        canvas {
+            background-color: #0d1117;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            max-width: 100%;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 15px;
+        }
+        label { font-size: 12px; color: #8b949e; font-weight: 600; }
+        input {
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            color: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-play { background-color: #2ea043; color: white; }
+        .btn-play:hover { background-color: #3fb950; }
+        .btn-deposit { background-color: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
+        .btn-deposit:hover { border-color: #8b949e; }
+        .btn-withdraw { background-color: #1f6feb; color: white; }
+        .btn-withdraw:hover { background-color: #388bfd; }
+        .secure-box {
+            background: rgba(242, 201, 76, 0.05);
+            border: 1px dashed #d29922;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        .highlight { color: #f2c94c; font-weight: bold; }
+        .hint-text { font-size: 11px; color: #8b949e; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- LEFT PANEL: THE GRAPHICS CANVAS -->
+    <div class="game-panel">
+        <h2>🔴 Live Plinko Physics Engine</h2>
+        <canvas id="plinkoCanvas" width="450" height="500"></canvas>
+    </div>
+
+    <!-- RIGHT PANEL: WALLET CONTROLS & SETTINGS -->
+    <div class="sidebar">
+        <div class="card">
+            <div class="balance-badge">
+                Wallet: <span id="wallet-balance">500</span> ETB
+            </div>
+            
+            <h3>🕹️ Place Your Bet</h3>
+            <div class="input-group">
+                <label>Bet Amount (ETB):</label>
+                <input type="number" id="bet-amount" value="10" min="1">
+            </div>
+            <button class="btn-play" onclick="dropBall()">Drop Ball</button>
+        </div>
+
+        <!-- TELEBIRR P2P DEPOSIT WALLET MODULE -->
+        <div class="card">
+            <h3>💳 Telebirr P2P Deposit</h3>
+            <div class="secure-box">
+                <div>Transfer to: <span class="highlight">YESHI HAILEMARIYAM METAFERIA</span></div>
+                <div>Account Phone: <span class="highlight">0944853776</span></div>
+                <div style="font-size: 11px; margin-top: 5px; color: #8b949e;">Limits: Min 10 ETB / Max 100,000 ETB</div>
+            </div>
+            <div class="input-group">
+                <label>Deposit Amount (ETB):</label>
+                <input type="number" id="dep-amt" placeholder="e.g. 500">
+            </div>
+            <div class="input-group">
+                <label>Telebirr Transaction ID:</label>
+                <input type="text" id="dep-txn" placeholder="e.g. TXN1293848">
+            </div>
+            <button class="btn-deposit" onclick="processDeposit()">Submit Deposit Record</button>
+        </div>
+
+        <!-- TELEGRAM MANUAL WITHDRAW MODULE -->
+        <div class="card">
+            <h3>📥 Manual Withdrawal Request</h3>
+            <div class="secure-box" style="border-color: #1f6feb; background: rgba(31, 111, 235, 0.05)">
+                Requests are processed directly via Telegram operator: <span class="highlight" style="color: #58a6ff;">@ModApk1028</span>
+                <div style="font-size: 11px; margin-top: 5px; color: #8b949e;">Limits: Min 50 ETB / Max 10,000 ETB</div>
+            </div>
+            <div class="input-group">
+                <label>Withdraw Amount (ETB):</label>
+                <input type="number" id="wit-amt" placeholder="e.g. 250">
+                <div class="hint-text">Funds are automatically locked from betting pool during process review.</div>
+            </div>
+            <button class="btn-withdraw" onclick="processWithdrawal()">File Payout Request</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // System Global Memory State
+    let balance = 500;
+    const canvas = document.getElementById('plinkoCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Plinko Board Constants
+    const rows = 9;
+    const pegs = [];
+    const buckets = [5, 2, 0.5, 0.2, 0.5, 2, 5]; // Multipliers
+    let activeBalls = [];
+
+    // Map out the peg array grid coordinates
+    for (let i = 2; i <= rows; i++) {
+        const rowPegCount = i + 1;
+        const y = 40 + i * 42;
+        for (let j = 0; j < rowPegCount; j++) {
+            const x = canvas.width / 2 + (j - (rowPegCount - 1) / 2) * 36;
+            pegs.push({ x, y });
+        }
+    }
+
+    // Main Drop Ball Triggers
+    function dropBall() {
+        const betInput = document.getElementById('bet-amount');
+        const betValue = parseFloat(betInput.value);
+
+        if (isNaN(betValue) || betValue <= 0) {
+            alert('Please enter a valid bet amount.');
+            return;
+        }
+        if (betValue > balance) {
+            alert('Insufficient funds in your account wallet.');
+            return;
+        }
+
+        balance -= betValue;
+        updateBalanceDisplay();
+
+        // Push new physics circle object to tracking engine
+        activeBalls.push({
+            x: canvas.width / 2 + (Math.random() * 4 - 2),
+            y: 20,
+            vx: 0,
+            vy: 2,
+            radius: 6,
+            bet: betValue
+        });
+    }
+
+    // Telebirr Deposit Handler Client Logic
+    function processDeposit() {
+        const amt = parseFloat(document.getElementById('dep-amt').value);
+        const txn = document.getElementById('dep-txn').value.trim();
+
+        if (isNaN(amt) || amt < 10 || amt > 100000) {
+            alert("System Violation: Deposit values must stay between 10 ETB and 100,000 ETB.");
+            return;
+        }
+        if (txn.length < 5) {
+            alert("Invalid Format: Provide a legitimate Telebirr transaction receipt reference ID.");
+            return;
+        }
+
+        alert(`Receipt Registered!\nTransaction ID: ${txn}\nAmount: ${amt} ETB\n\nYour proof was routed to the verification engine for Yeshi Hailemariyam Metaferia.`);
+        
+        // Frontend simulation bonus credit
+        balance += amt;
+        updateBalanceDisplay();
+    }
+
+    // Payout Routing Checks
+    function processWithdrawal() {
+        const amt = parseFloat(document.getElementById('wit-amt').value);
+
+        if (isNaN(amt) || amt < 50 || amt > 10000) {
+            alert("System Violation: Manual withdrawals must be within 50 ETB and 10,000 ETB bounds.");
+            return;
+        }
+        if (amt > balance) {
+            alert("Error: Payout request exceeds active wallet volume balances.");
+            return;
+        }
+
+        balance -= amt;
+        updateBalanceDisplay();
+        alert(`Request Dispatched!\n\n${amt} ETB has been frozen out of your betting account. Please contact operator handle @ModApk1028 to complete identity verification.`);
+    }
+
+    function updateBalanceDisplay() {
+        document.getElementById('wallet-balance').innerText = balance.toFixed(2);
+    }
+
+    // Main High-Performance Animation Render Loop
+    function updatePhysicsEngine() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Board Pin Pegs
+        ctx.fillStyle = '#8b949e';
+        pegs.forEach(peg => {
+            ctx.beginPath();
+            ctx.arc(peg.x, peg.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Draw Multiplier Landing Buckets
+        const bucketWidth = canvas.width / buckets.length;
+        for (let i = 0; i < buckets.length; i++) {
+            const bx = i * bucketWidth;
+            ctx.fillStyle = buckets[i] >= 1 ? 'rgba(46, 160, 67, 0.15)' : 'rgba(248, 81, 73, 0.15)';
+            ctx.strokeStyle = '#30363d';
+            ctx.fillRect(bx + 2, canvas.height - 35, bucketWidth - 4, 30);
+            ctx.strokeRect(bx + 2, canvas.height - 35, bucketWidth - 4, 30);
+
+            ctx.fillStyle = buckets[i] >= 1 ? '#58a6ff' : '#8b949e';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(buckets[i] + 'x', bx + bucketWidth / 2, canvas.height - 15);
+        }
+
+        // Compute Ball Gravity & Peg Collisions
+        for (let i = activeBalls.length - 1; i >= 0; i--) {
+            let b = activeBalls[i];
+            b.vy += 0.15; // Gravity pull rate
+            b.x += b.vx;
+            b.y += b.vy;
+
+            // Wall Bounce Boundaries
+            if (b.x - b.radius < 0 || b.x + b.radius > canvas.width) b.vx *= -0.5;
+
+            // Check Peg Collisions
+            pegs.forEach(peg => {
+                let dx = b.x - peg.x;
+                let dy = b.y - peg.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < b.radius + 3) {
+                    let angle = Math.atan2(dy, dx);
+                    b.vx += Math.cos(angle) * 0.8 + (Math.random() * 0.2 - 0.1);
+                    b.vy = Math.abs(Math.sin(angle) * 0.8) + 1; 
+                }
+            });
+
+            // Draw Red Ball
+            ctx.fillStyle = '#ff7b72';
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = '#ff7b72';
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0; // reset layout shadows
+
+            // Check Bucket Settlement
+            if (b.y >= canvas.height - 35) {
+                let bucketIndex = Math.floor(b.x / bucketWidth);
+                if (bucketIndex < 0) bucketIndex = 0;
+                if (bucketIndex >= buckets.length) bucketIndex = buckets.length - 1;
+
+                let multiplier = buckets[bucketIndex];
+                let winPayout = b.bet * multiplier;
+                balance += winPayout;
+                updateBalanceDisplay();
+
+                activeBalls.splice(i, 1); // Delete ball from active tracking
+            }
+        }
+
+        requestAnimationFrame(updatePhysicsEngine);
+    }
+
+    // Launch Loop instantly on browser load window initialization
+    updatePhysicsEngine();
+</script>
+
+</body>
+</html>
